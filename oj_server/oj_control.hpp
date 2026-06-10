@@ -32,7 +32,11 @@ namespace ns_control
         string ip;     // 编译服务器的ip
         int port;      // 编译服务器的port
         uint64_t load; // 编译服务器的负载数量
-        mutex *mtx;    // 这里的锁是为了让不同的任务互斥地改变编译服务的负载，mutex是禁止拷贝的，所以用指针
+        /* 
+        1. 这里的锁是为了让不同的任务互斥地改变编译服务的负载
+        2. mutex是禁止拷贝的，所以用指针.防止online/offline在push_back时拷贝mutex
+        3. push_back时会对mutex指针进行浅拷贝，有二次释放的风险，但是这里析构函数没有释放mutex指针，有内存泄漏风险*/
+        mutex *mtx; 
     public:
         Machine() : ip(""), port(0), load(0), mtx(nullptr)
         {
@@ -90,6 +94,7 @@ namespace ns_control
     {
     private:
         // 下标充当每台主机的id
+        // 这里的成员会在创建时调用其默认构造
         vector<Machine> machines; // 可以提供编译服务的所有主机
         vector<int> online;       // 所有在线主机的id
         vector<int> offline;      // 所有离线主机的id
